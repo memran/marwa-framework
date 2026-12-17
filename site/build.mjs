@@ -54,6 +54,7 @@ writeFileSync('dist/docs/index.html', `<!doctype html><html lang="en"><meta char
 <title>Marwa documentation</title>
 <meta http-equiv="refresh" content="0;url=${stable}/index.html">
 <a href="${stable}/index.html">Read the latest Marwa documentation</a></html>`)
+copyFileSync('node_modules/mermaid/dist/mermaid.min.js','dist/mermaid.min.js')
 for (const asset of ['style.css','modules.svg']) copyFileSync(asset,'dist/'+asset)
 const home = readFileSync('home.html','utf8').replaceAll('@version',stable).replaceAll('@tag',versions.get(stable))
 writeFileSync('dist/index.html',page('Modular PHP', '', home))
@@ -112,7 +113,27 @@ for (const [version, keys] of editions) {
     const content = key==='README' ? `<h1>Documentation</h1><p>Marwa Framework · ${ref}</p><div class="index">${links}</div>` :
       md.render(dev ? readFileSync('../docs/'+source,'utf8') : git('show',ref+':docs/'+source))
     const toc = headings.filter(h=>h.level==='h2').map(h=>`<a href="#${h.id}">${escape(h.name)}</a>`).join('')
-    const body = `<main class="docs">${sidebar}<article>${content}</article><div class="toc">${toc?'<h3>On this page</h3>'+toc:''}<a href="${repo}/blob/${ref}/docs/${source}">View source ↗</a></div></main>
+    const diagrams = content.includes('class="language-mermaid"') ? `
+<script src="../../mermaid.min.js"></script>
+<script type="module">
+mermaid.initialize({startOnLoad:false, securityLevel:'strict', theme:'neutral'})
+let diagramId = 0
+for (const code of document.querySelectorAll('pre > code.language-mermaid')) {
+  try {
+    const {svg} = await mermaid.render('diagram-' + diagramId++, code.textContent.replace(/^flowchart LR/, 'flowchart TD'))
+    const figure = document.createElement('figure')
+    figure.className = 'diagram'
+    figure.innerHTML = svg
+    const chart = figure.querySelector('svg')
+    chart.style.width = chart.viewBox.baseVal.width + 'px'
+    code.parentElement.replaceWith(figure)
+  } catch (error) {
+    // Leave the original source readable if a historical diagram cannot render.
+    console.error(error)
+  }
+}
+</script>` : ''
+    const body = `<main class="docs">${sidebar}<article>${content}</article>${diagrams}<div class="toc">${toc?'<h3>On this page</h3>'+toc:''}<a href="${repo}/blob/${ref}/docs/${source}">View source ↗</a></div></main>
 <script>
 const menu=document.querySelector('details')
 if(matchMedia('(max-width: 800px)').matches) menu.open=false
@@ -141,7 +162,7 @@ for (const [path,html] of pages) {
     if (/^\w+:/.test(url)) continue
     const [relative,anchor] = url.split('#')
     const dest = relative ? join(dirname(path),relative) : path
-    if (['style.css','modules.svg'].includes(dest)) continue
+    if (['style.css','modules.svg','mermaid.min.js'].includes(dest)) continue
     if (!pages.has(dest) || (anchor && !pages.get(dest).includes(`id="${anchor}"`))) {
       throw Error(`Broken link in ${path}: ${url}`)
     }

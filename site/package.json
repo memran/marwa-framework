@@ -1,5 +1,6 @@
 {
   "dependencies": {
-    "markdown-it": "^14.3.4"
+    "markdown-it": "^14.3.4",
+    "mermaid": "^13.0.0"
   }
 }
