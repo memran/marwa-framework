@@ -6,6 +6,7 @@
 class Redis
 {
     public const OPT_SERIALIZER = 1;
+    public const OPT_PREFIX = 2;
     public const SERIALIZER_NONE = 0;
     public const SERIALIZER_PHP = 1;
 

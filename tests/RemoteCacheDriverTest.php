@@ -38,6 +38,18 @@ final class RemoteCacheDriverTest extends TestCase
         );
     }
 
+    #[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
+    public function testRedisAnalysisStubProvidesKeyPrefixOption(): void
+    {
+        if (extension_loaded('redis')) {
+            self::markTestSkipped('The Redis stub is only needed without ext-redis.');
+        }
+
+        require dirname(__DIR__) . '/stubs/redis.stub';
+
+        self::assertSame(2, \Redis::OPT_PREFIX);
+    }
+
     public function testCacheConfigDefaultsExposeRedisAndMemcachedSections(): void
     {
         $defaults = CacheConfig::defaults(new Application($this->basePath));
