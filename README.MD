@@ -1,95 +1,83 @@
 # Marwa Framework
 
-[![Packagist](https://img.shields.io/badge/Packagist-memran%2Fmarwa--framework-F28D1A?style=flat-square&logo=packagist&logoColor=white)](https://packagist.org/packages/memran/marwa-framework)
+**Build a modular PHP application. Choose which features each installation runs.**
+
+Marwa is a PHP 8.2+ framework for teams building web apps and APIs from a shared codebase. Keep a feature’s routes, views, commands, and migrations together. Declare what it depends on, and Marwa handles the wiring at startup.
+
+[Get started](#start-a-new-app) · [Documentation](docs/README.md) · [Modules guide](docs/tutorials/modules.md) · [Website](https://memran.github.io/marwa-framework/)
+
 [![Latest Version](https://img.shields.io/packagist/v/memran/marwa-framework?style=flat-square&logo=packagist&logoColor=white)](https://packagist.org/packages/memran/marwa-framework)
 [![Total Downloads](https://img.shields.io/packagist/dt/memran/marwa-framework?style=flat-square)](https://packagist.org/packages/memran/marwa-framework)
 [![CI](https://github.com/memran/marwa-framework/actions/workflows/ci.yml/badge.svg)](https://github.com/memran/marwa-framework/actions/workflows/ci.yml)
 [![License](https://img.shields.io/github/license/memran/marwa-framework?style=flat-square)](https://github.com/memran/marwa-framework/blob/main/LICENSE)
 [![PHP](https://img.shields.io/badge/PHP-8.2%2B-777BB4?style=flat-square&logo=php&logoColor=white)](https://www.php.net/)
-[![PHPStan](https://img.shields.io/badge/PHPStan-Level%206-brightgreen?style=flat-square)](https://phpstan.org/)
-[![PHPUnit](https://img.shields.io/badge/PHPUnit-11.5-blue?style=flat-square)](https://phpunit.de/)
 
-## Documentation
+## Why Marwa?
 
-📖 Full documentation at: **[https://memran.github.io/marwa-framework/](https://memran.github.io/marwa-framework/)**
+Imagine you ship a product catalog. Some customers browse products, others take orders online, and a few also publish a blog. You want to fix a pricing bug once and ship it to every customer.
 
-Marwa Framework is a lightweight, PSR-aligned PHP 8.2+ framework core for modular web apps, console tools, and reusable runtime services.
+**Marwa lets you keep one implementation of each feature and choose the combination each installation boots.** The application selects the features. Each module declares its own dependencies.
 
-## What It Includes
+For example, add this entry to the array in `modules/Shop/manifest.php`:
 
-- HTTP kernel, middleware pipeline, router integration, and lifecycle events
-- Twig-based views with themes, modules, and base controller helpers
-- Framework-level menu registry for app and module-driven navigation
-- Console application, scaffolding commands, scheduler, queue, and bootstrap cache
-- Sessions, validation, security, cache, storage, mail, notifications, Kafka publish/consume, HTTP client, and error handling
-- `marwa-db` and `marwa-module` integration for app-level runtime features
+```php
+'requires' => ['catalog'],
+```
 
-## Install
+Then choose the modules in each installation’s `config/module.php` with modules enabled:
+
+| Installation | Configuration | Modules Marwa boots |
+| --- | --- | --- |
+| Product directory | `'only' => ['catalog']` | Catalog |
+| Online store | `'only' => ['shop']` | Shop and Catalog |
+| Store with editorial content | `'only' => ['shop', 'blog']` | Shop, Catalog, and Blog |
+
+Marwa follows dependencies recursively. If Catalog is missing, startup fails with an error naming the missing dependency. An empty `only` list boots every discovered module.
+
+The [compiled module cache](docs/tutorials/modules.md) retains every discovered module, so changing the selection alone leaves that cache intact. [See the tests for dependency resolution and cache reuse](tests/ModuleOnlyConfigTest.php).
+
+## Start a new app
+
+The [Marwa starter](https://github.com/memran/marwa-php) includes the application structure, HTTP entry point, and `marwa` console.
+
+```bash
+git clone https://github.com/memran/marwa-php.git my-store
+cd my-store
+composer install
+cp .env.example .env
+php marwa make:module Catalog
+```
+
+Open `modules/Catalog/` to see what the generator created:
+
+```text
+Catalog/
+├── manifest.php
+├── routes/http.php
+├── resources/views/index.twig
+├── Console/Commands/
+└── database/migrations/
+```
+
+Follow the [module setup guide](docs/tutorials/modules.md#quick-start) to check the Composer namespace mapping and enable module discovery. Marwa can then register the module’s routes, views, and providers without a separate entry in `config/app.php`.
+
+Already have an application structure? Install the core library and follow the [HTTP entry point guide](docs/getting-started/http-entry-point.md).
 
 ```bash
 composer require memran/marwa-framework
 ```
 
-If you want a ready-to-run application skeleton instead of wiring the framework into a project manually, start with [`memran/marwa-php`](https://github.com/memran/marwa-php). It is the recommended starter application for this framework and shows the expected app structure, bootstrap files, routes, config, and developer workflow.
+## Explore the framework
 
-For local development:
+| What you want to do | Where to start |
+| --- | --- |
+| Trace a request from startup to response | [Architecture](docs/architecture.md) · [Request lifecycle](docs/architecture/boot-flow.md) · [Routing](docs/basics/routing.md) |
+| Build a feature | [Controllers](docs/tutorials/controllers.md) · [Validation](docs/tutorials/validation.md) · [Twig views](docs/tutorials/view.md) |
+| Work with data | [Database](docs/tutorials/database.md) · [Models](docs/tutorials/models.md) · [Seeding](docs/tutorials/seeding.md) |
+| Run work outside HTTP requests | [Console](docs/tutorials/console.md) · [Queues](docs/tutorials/queue.md) · [Scheduling](docs/tutorials/scheduling.md) |
+| Prepare for production | [Testing](docs/recipes/testing.md) · [Security](docs/security/security-best-practices.md) · [Deployment](docs/recipes/deployment.md) |
 
-```bash
-git clone https://github.com/memran/marwa-framework.git
-cd marwa-framework
-composer install
-cp .env.example .env
-```
-
-## Quick Start
-
-```php
-use Marwa\Framework\Application;
-
-$app = new Application(__DIR__);
-$app->boot();
-$response = $app->http()->handle($request);
-```
-
-```bash
-# Console Commands
-php marwa make:controller Admin/PostController --resource
-php marwa make:seeder UserSeeder
-php marwa make:model Billing/Invoice --migration
-php marwa make:module Blog
-php marwa make:theme dark --parent=default
-php marwa shell
-php marwa security:report --since-hours=24 --prune-days=30
-php marwa db:seed --class=DatabaseSeeder
-php marwa schedule:run --for=60 --sleep=1
-
-# Database Management (DBForge)
-php marwa db:create myapp
-php marwa db:drop myapp
-php marwa db:list
-php marwa db:list --tables
-php marwa db:backup
-php marwa db:restore backup.sql
-php marwa db:optimize
-php marwa db:analyze
-```
-
-## Documentation
-
-- [Docs Index](docs/README.md)
-- [Starter Application: memran/marwa-php](https://github.com/memran/marwa-php)
-- [Quick Start](docs/tutorials/quick-start.md)
-- [Controllers](docs/tutorials/controllers.md)
-- [Validation](docs/tutorials/validation.md)
-- [View](docs/tutorials/view.md)
-- [Error Pages](docs/tutorials/error-pages.md)
-- [Console](docs/tutorials/console.md)
-- [Modules](docs/tutorials/modules.md)
-- [Seeding](docs/tutorials/seeding.md)
-- [DebugBar](docs/tutorials/debugbar.md)
-- [Architecture](docs/architecture.md)
-
-## Notes
+## Application conventions
 
 - Generated controllers extend `Marwa\Framework\Controllers\Controller`.
 - Validation failures flash `_old_input` and `errors` into the session.
@@ -97,17 +85,22 @@ php marwa db:analyze
 - `APP_KEY` is required for encrypted sessions.
 - Modules can contribute navigation through `Marwa\Framework\Navigation\MenuRegistry` and the `menu()` helper.
 
-## Development
+## Contribute to Marwa
 
 ```bash
-composer test
-composer analyse
-composer lint
+git clone https://github.com/memran/marwa-framework.git
+cd marwa-framework
+composer install
+composer ci
 ```
 
 Run `composer lint` after manual PHP edits before opening a PR. PHP CS Fixer output is the source of truth for import order, whitespace, braces, and blank lines.
 
-## Database queue reservations
+## Running background work in production
+
+<details>
+<summary>Database queue reservations and worker limits</summary>
+
 
 Database jobs are claimed with a conditional update and a random reservation token.
 `queue.reservationSeconds` defaults to 300; expired reservations can be reclaimed.
@@ -123,7 +116,11 @@ handler throws an exception; code that suppresses signals or exceptions still re
 external process limits and bounded I/O. `--timeout` remains an alias for the worker
 lifetime `--max-time`, not a per-job deadline.
 
-## Owned background scheduler execution
+</details>
+
+<details>
+<summary>Background scheduling and database upgrades</summary>
+
 
 Database scheduling now requires a companion `<schedule_table>_locks` table with
 primary-key `name`, string(32) `token`, nullable integer `last_dispatched_at` and
@@ -140,3 +137,5 @@ fail without executing the callback. Business exceptions are non-retryable wrapp
 failures; ordinary queue jobs retain their normal retries. Handlers must still be
 idempotent for process-crash redelivery. Scheduler summaries include a `queued` list,
 and CLI output distinguishes queued tasks and returns failure for dispatch errors.
+
+</details>
