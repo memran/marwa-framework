@@ -343,8 +343,26 @@ Use `withoutOverlapping()`:
 $scheduler->command('task')->withoutOverlap()->everyMinute();
 ```
 
+## Background scheduling and database upgrades
+
+Database scheduling now requires a companion `<schedule_table>_locks` table with
+primary-key `name`, string(32) `token`, nullable integer `last_dispatched_at` and
+`expires_at` datetime. The schedule-table generator creates both tables for new
+installs; existing installations need an additive migration and a coordinated
+scheduler/worker restart. Reservations use conditional claims, token-fenced state
+updates and release, and keep the last automatic occurrence after completion.
+
+Mark registered tasks `inBackground()` to reserve and enqueue a native
+`ScheduledTaskJob`, or use `Scheduler::dispatch($registeredName)` for a manual run.
+It requires the database scheduler store and positive `queue.jobTimeout` shorter
+than `schedule.backgroundLeaseSeconds` (default 900). Expired/disabled/missing tasks
+fail without executing the callback. Business exceptions are non-retryable wrapper
+failures; ordinary queue jobs retain their normal retries. Handlers must still be
+idempotent for process-crash redelivery. Scheduler summaries include a `queued` list,
+and CLI output distinguishes queued tasks and returns failure for dispatch errors.
+
 ## Related
 
 - [Queue Tutorial](queue.md) - Background jobs
-- [Console Commands](console/index.md) - CLI reference
+- [Console Commands](../console/index.md) - CLI reference
 - [Deployment](../recipes/deployment.md) - Production cron setup

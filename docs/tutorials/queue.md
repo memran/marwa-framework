@@ -261,8 +261,24 @@ Queue::push(new GenerateReport(...), queue: 'reports');
 
 Check failed job logs in `storage/logs/`
 
+## Database queue reservations and worker limits
+
+Database jobs are claimed with a conditional update and a random reservation token.
+`queue.reservationSeconds` defaults to 300; expired reservations can be reclaimed.
+Acknowledgements are fenced by token so an old worker cannot complete a reclaimed job.
+`queue.tries` (or worker `--tries`) also caps crash recovery attempts. Malformed payloads
+are failed and skipped. Delivery remains at least once: handlers must be idempotent.
+
+`queue:work --job-timeout=60 --memory-limit=128 --max-jobs=1000 --max-time=3600`
+adds a PCNTL deadline and recycles at a memory limit between jobs. The job deadline
+must be shorter than the reservation lease. `queue.jobTimeout` defaults to zero for
+compatibility; positive deadlines require PCNTL and a process supervisor. The signal
+handler throws an exception; code that suppresses signals or exceptions still requires
+external process limits and bounded I/O. `--timeout` remains an alias for the worker
+lifetime `--max-time`, not a per-job deadline.
+
 ## Related
 
-- [Console Commands](console/index.md) - CLI reference
+- [Console Commands](../console/index.md) - CLI reference
 - [Mail Tutorial](../tutorials/mail.md) - Sending emails
 - [Scheduling](scheduling.md) - Scheduled tasks

@@ -49,7 +49,11 @@ function page(name, root, body, version = stable) {
 <a href="${root}docs/${version}/index.html">Docs</a><a href="${repo}">GitHub ↗</a></nav></header>
 ${body}</html>`
 }
-mkdirSync('dist', {recursive:true})
+mkdirSync('dist/docs', {recursive:true})
+writeFileSync('dist/docs/index.html', `<!doctype html><html lang="en"><meta charset="utf-8">
+<title>Marwa documentation</title>
+<meta http-equiv="refresh" content="0;url=${stable}/index.html">
+<a href="${stable}/index.html">Read the latest Marwa documentation</a></html>`)
 for (const asset of ['style.css','modules.svg']) copyFileSync(asset,'dist/'+asset)
 const home = readFileSync('home.html','utf8').replaceAll('@version',stable).replaceAll('@tag',versions.get(stable))
 writeFileSync('dist/index.html',page('Modular PHP', '', home))
