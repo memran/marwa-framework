@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="420" viewBox="0 0 480 420">
+<defs>
+  <pattern id="grid" width="80" height="44" patternUnits="userSpaceOnUse">
+    <path d="M0 0 80 44M80 0 0 44" stroke="#ebded5" fill="none"/>
+  </pattern>
+  <radialGradient id="fade"><stop offset=".55" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
+  <mask id="mask"><rect width="480" height="420" fill="url(#fade)"/></mask>
+  <g id="layer" stroke="#322638" stroke-width="2" stroke-linejoin="round">
+    <path d="M60 0 240 99 420 0v42L240 141 60 42Z" fill="currentColor"/>
+    <path d="M240 99 420 0v42L240 141Z" fill="#27182a" opacity=".22"/>
+    <path d="M60 0 240-99 420 0 240 99Z" fill="currentColor"/>
+    <path d="M60 0 240-99 420 0 240 99Z" fill="#fff" fill-opacity=".18"/>
+    <path d="M240 99v42M78 20l24 13m-24-4 24 13" stroke-linecap="round"/>
+  </g>
+</defs>
+<rect width="480" height="420" fill="url(#grid)" mask="url(#mask)"/>
+<path d="M60 256 240 157 420 256 240 355Z" transform="translate(0 42)" fill="#392a40" opacity=".1"/>
+<use href="#layer" y="238" color="#635574"/>
+<use href="#layer" y="175" color="#ffcf97"/>
+<use href="#layer" y="112" color="#ff6043"/>
+<path transform="matrix(1 .55 -1 .55 240 47)" d="M0 110V10h24l36 40 36-40h24v100H93V54L60 91 27 54v56Z" fill="#fff8ef" stroke="#322638" stroke-width="2"/>
+</svg>
